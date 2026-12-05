@@ -149,7 +149,7 @@ export class CyberSourceProvider implements PaymentProvider {
     if (process.env.APP_URL && process.env.APP_URL.startsWith('http')) {
       productionWhitelist.add(process.env.APP_URL.trim().replace(/\/$/, ''));
     }
-    productionWhitelist.add('https://raseesacademy.com');
+    productionWhitelist.add('https://azai.com');
     productionWhitelist.add('https://www.raseesacademy.com');
 
     const validateSingleOrigin = (originStr: string, isParent: boolean = false): string => {
@@ -215,7 +215,7 @@ export class CyberSourceProvider implements PaymentProvider {
       if (process.env.APP_URL) {
         targetSet.add(validateSingleOrigin(process.env.APP_URL, false));
       } else if (isLive) {
-        targetSet.add('https://raseesacademy.com');
+        targetSet.add('https://azai.com');
       } else {
         targetSet.add('https://localhost:3000');
       }
