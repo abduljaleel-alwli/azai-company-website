@@ -1,0 +1,420 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Tajawal", "Cairo", ui-sans-serif, system-ui, sans-serif;
+  
+  /* Brand AZAI Palette */
+  --color-brand-accent: #fbd700;
+  --color-brand-accent-hover: #e5c400;
+  --color-brand-accent-soft: rgba(251, 215, 0, 0.15);
+  --color-earth-dark: #0e0e0e;
+  --color-earth-medium: #181818;
+  --color-earth-light: #242424;
+  --color-earth-muted: #333333;
+  --color-cream-bg: #0e0e0e;
+  --color-cream-section: #141414;
+  --color-cream-card: #181818;
+  
+  /* Dynamic Primary Color Overrides (AZAI Yellow Theme) */
+  --color-emerald-50: color-mix(in oklab, var(--theme-base, #fbd700) 10%, white);
+  --color-emerald-100: color-mix(in oklab, var(--theme-base, #fbd700) 20%, white);
+  --color-emerald-200: color-mix(in oklab, var(--theme-base, #fbd700) 40%, white);
+  --color-emerald-300: color-mix(in oklab, var(--theme-base, #fbd700) 60%, white);
+  --color-emerald-400: color-mix(in oklab, var(--theme-base, #fbd700) 80%, white);
+  --color-emerald-500: var(--theme-base, #fbd700);
+  --color-emerald-600: color-mix(in oklab, var(--theme-base, #fbd700) 85%, black);
+  --color-emerald-700: color-mix(in oklab, var(--theme-base, #fbd700) 70%, black);
+  --color-emerald-800: color-mix(in oklab, var(--theme-base, #fbd700) 50%, black);
+  --color-emerald-900: color-mix(in oklab, var(--theme-base, #fbd700) 30%, black);
+  --color-emerald-950: color-mix(in oklab, var(--theme-base, #fbd700) 15%, black);
+
+  --color-brand-glow: var(--theme-base, #fbd700);
+  --color-brand-orange-dark: color-mix(in oklab, var(--theme-base, #d4b500) 75%, black);
+  
+  --color-brand-dark: #0e0e0e; 
+  --color-brand-dark-lighter: #1e1e1e;
+  --color-brand-dark-light: #141414;
+  
+  --color-brand-bronze: #8c7b64; 
+  --color-brand-bronze-dark: #5c5040;
+  --color-brand-bronze-light: #b3a18a;
+}
+
+body, html {
+  width: 100%;
+  overflow-x: hidden;
+  font-family: 'Tajawal', sans-serif;
+  @apply bg-[#0e0e0e] text-slate-100 antialiased;
+}
+
+/* Base scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0e0e0e; 
+}
+::-webkit-scrollbar-thumb {
+  background: #262626; 
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #fbd700; 
+}
+
+/* Dot Grid Matrix Pattern */
+.dot-matrix-pattern {
+  background-image: radial-gradient(#fbd700 1.5px, transparent 1.5px);
+  background-size: 18px 18px;
+}
+
+.dot-matrix-dark {
+  background-image: radial-gradient(rgba(251, 215, 0, 0.15) 1.5px, transparent 1.5px);
+  background-size: 18px 18px;
+}
+
+/* Organic Blob Shapes */
+.blob-container {
+  border-radius: 42% 58% 70% 30% / 45% 45% 55% 55%;
+  transition: all 0.5s ease-in-out;
+}
+
+.blob-container:hover {
+  border-radius: 55% 45% 50% 50% / 60% 40% 60% 40%;
+}
+
+.blob-container-alt {
+  border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+}
+
+/* Floating animation for continuous line art & decorative elements */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(2deg); }
+}
+
+@keyframes floatReverse {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(10px) rotate(-2deg); }
+}
+
+.animate-float {
+  animation: floatSlow 8s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: floatReverse 9s ease-in-out infinite;
+}
+
+/* Utilities for circuitry and glows */
+.circuit-pattern {
+  background-image: 
+    linear-gradient(to right, rgba(251, 215, 0, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(251, 215, 0, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Make intl-tel-input full width */
+.iti {
+  width: 100%;
+}
+.iti__search-input {
+  text-align: left;
+}
+.iti__dropdown-content {
+  text-align: left;
+}
+
+.glow-hover {
+  transition: all 0.3s ease-out;
+}
+.glow-hover:hover {
+  box-shadow: 0 0 20px -5px var(--color-brand-accent);
+  border-color: var(--color-brand-accent);
+}
+
+.text-glow {
+  text-shadow: 0 0 15px rgba(251, 215, 0, 0.4);
+}
+
+/* =======================================================
+   ADMIN DASHBOARD CSS ISOLATION (Premium Luxury Light Theme)
+   ======================================================= */
+.admin-dashboard-wrapper {
+  background-color: #f8fafc !important; /* Elegant light slate base */
+  color: #334155 !important; /* High contrast default dark slate text */
+}
+
+.admin-dashboard-wrapper h1:not(.text-white):not(.text-slate-100):not(.text-slate-200):not(.text-slate-300):not(.text-yellow-400),
+.admin-dashboard-wrapper h2:not(.text-white):not(.text-slate-100):not(.text-slate-200):not(.text-slate-300):not(.text-yellow-400),
+.admin-dashboard-wrapper h3:not(.text-white):not(.text-slate-100):not(.text-slate-200):not(.text-slate-300):not(.text-yellow-400),
+.admin-dashboard-wrapper h4:not(.text-white):not(.text-slate-100):not(.text-slate-200):not(.text-slate-300):not(.text-yellow-400),
+.admin-dashboard-wrapper h5:not(.text-white):not(.text-slate-100):not(.text-slate-200):not(.text-slate-300):not(.text-yellow-400),
+.admin-dashboard-wrapper h6:not(.text-white):not(.text-slate-100):not(.text-slate-200):not(.text-slate-300):not(.text-yellow-400) {
+  color: #0f172a !important; /* Crisp, readable near-black headings */
+}
+
+/* Reasonable default fallbacks *without* heavy !important tags, so Tailwind utility classes can override them naturally */
+.admin-dashboard-wrapper p {
+  color: #334155;
+}
+.admin-dashboard-wrapper span, 
+.admin-dashboard-wrapper label {
+  color: inherit;
+}
+.admin-dashboard-wrapper th,
+.admin-dashboard-wrapper td {
+  color: inherit;
+}
+
+/* Gray fallbacks only where explicitly required */
+.admin-dashboard-wrapper .text-slate-400,
+.admin-dashboard-wrapper .text-slate-500 {
+  color: #64748b !important; /* Refined cool gray for metadata */
+}
+
+.admin-dashboard-wrapper .text-gray-650 {
+  color: #57657a !important;
+}
+
+.admin-dashboard-wrapper .text-gray-600,
+.admin-dashboard-wrapper .text-slate-700 {
+  color: #475569 !important; /* Medium slate gray */
+}
+
+/* High-contrast solid dark text for inputs, textareas, selects, and options across the entire system (including Portals & Modals) */
+input:not([type="checkbox"]):not([type="radio"]):not(.text-white),
+textarea:not(.text-white),
+select:not(.text-white) {
+  color: #0f172a !important;
+}
+
+select option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #64748b !important;
+  opacity: 1 !important;
+}
+
+.admin-dashboard-wrapper input,
+.admin-dashboard-wrapper textarea,
+.admin-dashboard-wrapper select {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.admin-dashboard-wrapper input:focus,
+.admin-dashboard-wrapper textarea:focus,
+.admin-dashboard-wrapper select:focus {
+  border-color: #fbd700 !important; /* AZAI Brand Yellow Accent Focus */
+  box-shadow: 0 0 0 3px rgba(251, 215, 0, 0.25) !important;
+}
+
+/* Protect text color utility styles on dark containers/headers */
+.admin-dashboard-wrapper .text-white,
+.admin-dashboard-wrapper h1.text-white,
+.admin-dashboard-wrapper h2.text-white,
+.admin-dashboard-wrapper h3.text-white,
+.admin-dashboard-wrapper h4.text-white,
+.admin-dashboard-wrapper h5.text-white,
+.admin-dashboard-wrapper h6.text-white,
+.admin-dashboard-wrapper p.text-white,
+.admin-dashboard-wrapper span.text-white,
+.admin-dashboard-wrapper div.text-white,
+.admin-dashboard-wrapper button.text-white,
+.admin-dashboard-wrapper a.text-white {
+  color: #ffffff !important;
+}
+
+.admin-dashboard-wrapper .text-slate-300,
+.admin-dashboard-wrapper h4.text-slate-300,
+.admin-dashboard-wrapper p.text-slate-300 {
+  color: #cbd5e1 !important;
+}
+
+.admin-dashboard-wrapper .text-slate-200,
+.admin-dashboard-wrapper h4.text-slate-200,
+.admin-dashboard-wrapper p.text-slate-200 {
+  color: #e2e8f0 !important;
+}
+
+/* Badge colors tailored for high contrast readability on white/light gray backgrounds */
+.admin-dashboard-wrapper .text-emerald-700 {
+  color: #a16207 !important; /* Rich deep yellow/amber */
+}
+.admin-dashboard-wrapper .text-green-700 {
+  color: #047857 !important; /* Rich deep green */
+}
+.admin-dashboard-wrapper .text-rose-700,
+.admin-dashboard-wrapper .text-red-700 {
+  color: #be123c !important; /* Rich warning red */
+}
+.admin-dashboard-wrapper .text-amber-700,
+.admin-dashboard-wrapper .text-yellow-700 {
+  color: #b45309 !important; /* Warm dark amber */
+}
+
+/* Card and sheet background overrides */
+.admin-dashboard-wrapper .bg-white {
+   background-color: #ffffff !important; /* Pristine white card canvas */
+}
+
+.admin-dashboard-wrapper .bg-gray-50,
+.admin-dashboard-wrapper .bg-slate-50 {
+   background-color: #f8fafc !important; /* Gentle structure backdrop */
+}
+
+.admin-dashboard-wrapper .bg-gray-100,
+.admin-dashboard-wrapper .bg-slate-100 {
+   background-color: #f1f5f9 !important; /* Well-defined slate divider accents */
+}
+
+/* Refined crisp borders to avoid mudded divisions */
+.admin-dashboard-wrapper .border-gray-100,
+.admin-dashboard-wrapper .border-gray-200 {
+   border-color: #e2e8f0 !important;
+}
+
+/* =======================================================
+   STAFF DASHBOARD CSS ISOLATION (Luxury Olive, Pistachio & Gold)
+   ======================================================= */
+.staff-dashboard-wrapper {
+  background-color: #f5f7f0 !important; /* Soft Pistachio-Alabaster canvas */
+  color: #223012 !important; /* Crisp Olive-Charcoal base text */
+}
+
+.staff-dashboard-wrapper h1:not(.text-white):not(.text-amber-200):not(.text-amber-300):not(.text-amber-400):not(.text-emerald-200):not(.text-emerald-300):not(.text-slate-100):not(.text-slate-200):not(.text-slate-300),
+.staff-dashboard-wrapper h2:not(.text-white):not(.text-amber-200):not(.text-amber-300):not(.text-amber-400):not(.text-emerald-200):not(.text-emerald-300):not(.text-slate-100):not(.text-slate-200):not(.text-slate-300),
+.staff-dashboard-wrapper h3:not(.text-white):not(.text-amber-200):not(.text-amber-300):not(.text-amber-400):not(.text-emerald-200):not(.text-emerald-300):not(.text-slate-100):not(.text-slate-200):not(.text-slate-300),
+.staff-dashboard-wrapper h4:not(.text-white):not(.text-amber-200):not(.text-amber-300):not(.text-amber-400):not(.text-emerald-200):not(.text-emerald-300):not(.text-slate-100):not(.text-slate-200):not(.text-slate-300),
+.staff-dashboard-wrapper h5:not(.text-white):not(.text-amber-200):not(.text-amber-300):not(.text-amber-400):not(.text-emerald-200):not(.text-emerald-300):not(.text-slate-100):not(.text-slate-200):not(.text-slate-300),
+.staff-dashboard-wrapper h6:not(.text-white):not(.text-amber-200):not(.text-amber-300):not(.text-amber-400):not(.text-emerald-200):not(.text-emerald-300):not(.text-slate-100):not(.text-slate-200):not(.text-slate-300) {
+  color: #18220b !important;
+}
+
+.staff-dashboard-wrapper p:not(.text-white):not(.text-slate-100):not(.text-slate-200):not(.text-slate-300):not(.text-amber-100):not(.text-amber-200):not(.text-emerald-100):not(.text-emerald-200) {
+  color: #3f4e2a;
+}
+
+.staff-dashboard-wrapper input:not([type="checkbox"]):not([type="radio"]),
+.staff-dashboard-wrapper textarea,
+.staff-dashboard-wrapper select {
+  background-color: #ffffff !important;
+  color: #18220b !important;
+  border-color: #cad6b5 !important;
+}
+
+.staff-dashboard-wrapper input:not([type="checkbox"]):not([type="radio"]):focus,
+.staff-dashboard-wrapper textarea:focus,
+.staff-dashboard-wrapper select:focus {
+  border-color: #84a442 !important;
+  box-shadow: 0 0 0 3px rgba(251, 215, 0, 0.28) !important;
+}
+
+.staff-dashboard-wrapper .text-white {
+  color: #ffffff !important;
+}
+
+.staff-dashboard-wrapper .text-slate-200 {
+  color: #e2e8f0 !important;
+}
+
+.staff-dashboard-wrapper .text-slate-300 {
+  color: #cbd5e1 !important;
+}
+
+/* =======================================================
+   UNIFIED PRINT ENGINE (CERTIFICATES & TAX INVOICES/RECEIPTS)
+   ======================================================= */
+@media print {
+  /* Default Portrait page for Invoices and General Print */
+  @page {
+    size: A4 portrait;
+    margin: 12mm 10mm;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    font-family: 'Tajawal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  }
+
+  /* When printing a certificate, isolate it */
+  body:has(.printable-certificate) * {
+    visibility: hidden !important;
+  }
+
+  body:has(.printable-certificate) .printable-certificate,
+  body:has(.printable-certificate) .printable-certificate * {
+    visibility: visible !important;
+  }
+
+  .printable-certificate {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    z-index: 999999 !important;
+    background-color: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Strict hiding of print-hidden elements, interactive controls */
+  .print\:hidden,
+  .print\:hidden *,
+  nav,
+  header:not(.print-header),
+  button:not(.print-keep),
+  .no-print {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  /* Ensure printable invoice sections are full-width, clean, and unclipped */
+  .printable-invoice-container {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Page-break control */
+  .print-page-break {
+    page-break-after: always;
+  }
+
+  .print-avoid-break {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}
+
+
+
+

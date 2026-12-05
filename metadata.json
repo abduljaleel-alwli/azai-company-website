@@ -1,0 +1,8 @@
+{
+  "name": "Azai Company Ultra (v6.5) (Production) (SSR)",
+  "description": "منصة متطورة لبيع المنتجات الكهربائية مع نظام تسعير ذكي للمهنيين ولوحة تحكم شاملة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

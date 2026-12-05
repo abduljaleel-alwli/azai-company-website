@@ -1,0 +1,1097 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String  @id @default(cuid())
+  email            String  @unique
+  name             String
+  password         String
+  role             String  @default("CLIENT")
+  isApproved       Boolean @default(true)
+  accountStatus    String  @default("ACTIVE") // ACTIVE, SUSPENDED, BANNED
+  phone            String?
+  city             String?
+  address          String?
+  avatar           String?
+
+  // Auth Security Fields
+  failedLoginAttempts  Int       @default(0)
+  lockoutUntil         DateTime?
+  verificationToken    String?
+  verificationExpires  DateTime?
+  isEmailVerified      Boolean   @default(false)
+
+  resetPasswordToken   String?
+  resetPasswordExpires DateTime?
+  totpSecret           String?
+  is2FAEnabled         Boolean   @default(false)
+  backupCodes          String?   @db.Text
+
+  orders          Order[]
+  sessions        Session[]
+  activePlaybackSessions ActivePlaybackSession[] @relation("UserPlaybackSessions")
+  productAudits   ProductAuditLog[]
+  auditLogs       AuditLog[]        @relation("UserAuditLogs")
+  instructorCourses Course[]        @relation("CourseInstructor")
+  courseEnrollments CourseEnrollment[] @relation("UserCourseEnrollments")
+  issuedCertificates IssuedCertificate[] @relation("UserIssuedCertificates")
+  lessonProgress     LessonProgress[]    @relation("UserLessonProgress")
+  quizSubmissions    QuizSubmission[]    @relation("UserQuizSubmissions")
+  surveyResponses    CourseSurveyResponse[] @relation("UserSurveyResponses")
+  courseCompletions  CourseCompletionRecord[] @relation("UserCourseCompletions")
+  notifications      Notification[]          @relation("UserNotifications")
+  assignedDesignClients  ManagedClient[]     @relation("AssignedDesigner")
+  assignedVideoClients   ManagedClient[]     @relation("AssignedVideoEditor")
+  assignedWriterClients  ManagedClient[]     @relation("AssignedContentWriter")
+  assignedAdsClients     ManagedClient[]     @relation("AssignedAdsSpecialist")
+  managedClientAccounts  ManagedClient[]     @relation("AssignedClientUser")
+  createdAt          DateTime                @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@map("users")
+}
+
+model Course {
+  id                 String              @id @default(cuid())
+  title              String
+  slug               String              @unique
+  description        String              @db.Text
+  thumbnail          String?
+  price              Float               @default(0)
+  isPublished        Boolean             @default(false)
+  isFeatured         Boolean             @default(false)
+  level              String              @default("BEGINNER") // BEGINNER, INTERMEDIATE, ADVANCED
+  accessDurationType String              @default("LIFETIME") // MONTH_1, MONTH_6, YEAR_1, LIFETIME, CUSTOM
+  accessDurationDays Int?
+  instructorId       String
+  instructor         User                @relation("CourseInstructor", fields: [instructorId], references: [id])
+  isCertificateEnabled Boolean           @default(true)
+  certificateTemplateId String?
+  certificateTemplate   CertificateTemplate? @relation("CourseCertificateTemplate", fields: [certificateTemplateId], references: [id], onDelete: SetNull)
+  accreditationBadgeEnabled Boolean? @default(false)
+  accreditationLogoUrl      String?  @db.Text
+  accreditationTitle        String?
+  completionCriteriaJson    String?  @db.Text
+  issuedCertificates    IssuedCertificate[]  @relation("CourseIssuedCertificates")
+  lessonProgress        LessonProgress[]     @relation("CourseLessonProgress")
+  quizSubmissions       QuizSubmission[]     @relation("CourseQuizSubmissions")
+  surveyResponses       CourseSurveyResponse[] @relation("CourseSurveyResponses")
+  courseCompletions     CourseCompletionRecord[] @relation("CourseCompletions")
+  modules            Module[]
+  enrollments        CourseEnrollment[]
+  orderItems         OrderItem[]
+  tracks             LearningTrackCourse[]
+  couponTargets      CouponTargetCourse[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@index([isPublished, isFeatured])
+  @@index([isFeatured, createdAt])
+  @@map("lms_courses")
+}
+
+model Module {
+  id          String   @id @default(cuid())
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title       String
+  description String?  @db.Text
+  sortOrder   Int      @default(0)
+  lessons     Lesson[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([courseId])
+  @@map("lms_modules")
+}
+
+model Lesson {
+  id              String                  @id @default(cuid())
+  moduleId        String
+  module          Module                  @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title           String
+  description     String?                 @db.Text
+  durationSeconds Int                     @default(0)
+  sortOrder       Int                     @default(0)
+  isPreview       Boolean                 @default(false)
+  videoProvider   String                  @default("BUNNY_STREAM") // BUNNY_STREAM, YOUTUBE, VIMEO, DIRECT_URL
+  videoLibraryId  String?
+  videoId         String
+  mediaAssetId    String?
+  mediaAsset      MediaAsset?             @relation(fields: [mediaAssetId], references: [id], onDelete: SetNull)
+  activeSessions  ActivePlaybackSession[]
+  progressRecords LessonProgress[]        @relation("LessonProgress")
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+
+  @@index([moduleId])
+  @@map("lms_lessons")
+}
+
+model VaasProviderConfig {
+  id                  String       @id @default(cuid())
+  providerKey         String       @unique // BUNNY_STREAM
+  displayName         String
+  isActive            Boolean      @default(true)
+  priority            Int          @default(1)
+  apiKey              String?      @db.Text
+  signingSecret       String?      @db.Text
+  libraryId           String?      @db.Text
+  cdnHost             String?
+  defaultTtlSeconds   Int          @default(3600)
+  enableWatermark     Boolean      @default(true)
+  watermarkOpacity    Float        @default(0.4)
+  watermarkFontSize   Int          @default(13)
+  watermarkColor      String       @default("rgba(255, 255, 255, 0.75)")
+  watermarkIntervalMs Int          @default(10000)
+  allowedDomains      String?      @db.Text
+  allowedCountries    String?      @db.Text
+  drmMode             String       @default("DYNAMIC_TOKEN") // DYNAMIC_TOKEN, AES128, WIDEVINE, FAIRPLAY
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  mediaAssets         MediaAsset[]
+
+  @@map("lms_vaas_configs")
+}
+
+model MediaAsset {
+  id              String              @id @default(cuid())
+  title           String
+  description     String?             @db.Text
+  filename        String?
+  mimeType        String?
+  fileType        String              @default("IMAGE") // IMAGE, VIDEO, AUDIO, DOCUMENT, OTHER
+  fileSize        Int                 @default(0)
+  url             String?             @db.Text
+  folder          String?             @default("general")
+  tags            String?             @db.Text
+  altText         String?
+  providerKey     String?             @default("LOCAL") // LOCAL, BUNNY_STREAM, S3, EXTERNAL
+  providerConfig  VaasProviderConfig? @relation(fields: [providerKey], references: [providerKey], onDelete: SetNull)
+  externalMediaId String?
+  libraryId       String?
+  durationSeconds Int                 @default(0)
+  resolution      String?             @default("1080p")
+  status          String              @default("READY") // UPLOADING, PROCESSING, READY, ERROR
+  playbackUrl     String?             @db.Text
+  hlsUrl          String?             @db.Text
+  thumbnailUrl    String?             @db.Text
+  lessons         Lesson[]
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([providerKey])
+  @@index([fileType])
+  @@index([folder])
+  @@map("lms_media_assets")
+}
+
+model CourseEnrollment {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation("UserCourseEnrollments", fields: [userId], references: [id], onDelete: Cascade)
+  courseId       String
+  course         Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  status         String    @default("ACTIVE") // ACTIVE, EXPIRED, CANCELLED, SUSPENDED
+  accessStartsAt DateTime  @default(now())
+  expiresAt      DateTime?
+  isLifetime     Boolean   @default(false)
+  idempotencyKey String?   @unique
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([userId, courseId])
+  @@index([userId])
+  @@index([courseId])
+  @@index([userId, courseId, status])
+  @@index([expiresAt])
+  @@map("lms_enrollments")
+}
+
+model ActivePlaybackSession {
+  id                String   @id @default(cuid())
+  userId            String?
+  user              User?    @relation("UserPlaybackSessions", fields: [userId], references: [id], onDelete: Cascade)
+  lessonId          String
+  lesson            Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  sessionToken      String   @unique
+  ipAddress         String
+  userAgent         String
+  deviceFingerprint String
+  lastHeartbeat     DateTime @default(now())
+  revoked           Boolean  @default(false)
+  expiresAt         DateTime
+  createdAt         DateTime @default(now())
+
+  @@index([userId])
+  @@index([lessonId])
+  @@map("lms_active_playback_sessions")
+}
+
+model StreamAuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  lessonId  String
+  decision  String // GRANTED, DENIED_EXPIRED, DENIED_CONCURRENT_LIMIT, DENIED_UNAUTHORIZED, DENIED_BOLA
+  ipAddress String
+  userAgent String   @db.Text
+  reason    String?  @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("lms_stream_audit_logs")
+}
+
+model VaasWebhookLog {
+  id        String   @id @default(cuid())
+  provider  String // BUNNY_STREAM, YOUTUBE, VIMEO, DIRECT_URL, PAYPAL
+  eventId   String   @unique
+  eventType String
+  payload   String   @db.Text
+  status    String   @default("PROCESSED") // PROCESSED, FAILED
+  createdAt DateTime @default(now())
+
+  @@map("lms_webhook_logs")
+}
+
+model SessionSecurityPolicy {
+  id                          String   @id @default("GLOBAL_SECURITY_POLICY")
+  maxConcurrentWebSessions    Int      @default(2)
+  maxConcurrentStreamSessions Int      @default(1)
+  actionOnExceed              String   @default("EVICT_OLDEST")
+  enforceDeviceFingerprint    Boolean  @default(true)
+  strictIpShiftCheck          Boolean  @default(false)
+  updatedAt                   DateTime @updatedAt
+
+  @@map("session_security_policies")
+}
+
+model Session {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token             String   @unique @db.VarChar(500)
+  device            String?  @db.Text
+  ip                String?
+  os                String?
+  browser           String?
+  deviceFingerprint String?
+  riskScore         Int?     @default(0)
+  lastActive        DateTime @default(now())
+  revoked           Boolean  @default(false)
+  expiresAt         DateTime
+  createdAt         DateTime @default(now())
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation("UserAuditLogs", fields: [userId], references: [id], onDelete: Cascade)
+  action    String
+  details   String?  @db.Text
+  ipAddress String?
+  userAgent String?  @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("audit_logs")
+}
+
+model Category {
+  id          String     @id @default(cuid())
+  name        String     @unique
+  description String?    @db.Text
+  parentId    String?
+  parent      Category?  @relation("SubCategories", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Category[] @relation("SubCategories")
+  products    Product[]
+  couponTargets CouponTargetCategory[]
+  image       String?
+  isActive    Boolean    @default(true)
+  sortOrder   Int        @default(0)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@map("categories")
+}
+
+model Product {
+  id               String   @id @default(cuid())
+  name             String
+  description      String   @db.Text
+  categoryId       String
+  category         Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  sku              String?  @unique
+  stock            Int      @default(0)
+  cost             Float    @default(0)
+  price            Float
+  image            String
+  isFeatured       Boolean  @default(false)
+
+  isOffer               Boolean @default(false)
+  isFeaturedOffer       Boolean @default(false)
+  offerPrice            Float?
+
+  isArchived Boolean @default(false)
+
+  orderItems OrderItem[]
+  auditLogs  ProductAuditLog[]
+  couponTargets CouponTargetProduct[]
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  @@map("products")
+}
+
+model ProductAuditLog {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  adminId   String
+  admin     User     @relation(fields: [adminId], references: [id])
+  action    String // e.g., UPDATE_PRICE, SOFT_DELETE, UPDATE_STOCK
+  oldValues String?  @db.Text
+  newValues String?  @db.Text
+  createdAt DateTime @default(now())
+
+  @@map("product_audit_logs")
+}
+
+model Portfolio {
+  id              String   @id @default(cuid())
+  title           String
+  description     String   @db.Text
+  image           String
+  images          String?
+  status          String   @default("PUBLISHED") // DRAFT, PUBLISHED, ARCHIVED
+  category        String?
+  clientName      String?
+  completionDate  String?
+  projectDuration String?
+  displayOrder    Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status])
+  @@index([displayOrder])
+  @@map("portfolios")
+}
+
+model Order {
+  id                    String               @id @default(cuid())
+  orderNumber           String?              @unique
+  userId                String?
+  user                  User?                @relation(fields: [userId], references: [id])
+  subtotal              Float                @default(0)
+  discountAmount        Float                @default(0)
+  historicalTax         Float                @default(0)
+  historicalShippingFee Float                @default(0)
+  historicalTaxName     String?              @default("ضريبة القيمة المضافة (VAT)")
+  historicalTaxRate     Float?               @default(15.0)
+  historicalTaxType     String?              @default("PERCENTAGE")
+  historicalTaxInclusion String?             @default("EXCLUSIVE")
+  historicalTaxNumber   String?              @default("310123456700003")
+  grandTotal            Float                @default(0)
+  totalCogs             Float                @default(0)
+  currency              String               @default("ILS")
+  couponCode            String?
+  status                String               @default("PENDING")
+  paymentStatus         String               @default("PENDING")
+  paymentGateway        String               @default("PAYPAL")
+  transactionId         String?
+  paymentReference      String?
+  phone                 String?
+  city                  String?
+  address               String?
+  notes                 String?              @db.Text
+  idempotencyKey        String?              @unique
+  guestEmail            String?
+  guestName             String?
+  version               Int                  @default(0)
+  items                 OrderItem[]
+  history               OrderStatusHistory[]
+  couponUsages          CouponUsage[]
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderStatusHistory {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  oldStatus String
+  newStatus String
+  userId    String?
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@map("order_status_histories")
+}
+
+model OrderItem {
+  id                  String   @id @default(cuid())
+  orderId             String
+  order               Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId           String?
+  product             Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  courseId            String?
+  course              Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  itemType            String   @default("PRODUCT") // PRODUCT, COURSE
+  historicalTitle     String?
+  quantity            Int
+  historicalItemPrice Float
+  cogs                Float    @default(0)
+  isOffer             Boolean  @default(false)
+
+  @@index([productId])
+  @@index([courseId])
+  @@map("order_items")
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  content   String   @db.Text
+  isRead    Boolean  @default(false)
+  replies   String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("messages")
+}
+
+enum CouponScope {
+  GLOBAL
+  COURSE_ONLY
+  PRODUCT_ONLY
+}
+
+model Coupon {
+  id               String                 @id @default(cuid())
+  code             String                 @unique
+  type             String                 // 'PERCENTAGE' or 'FIXED'
+  value            Float
+  scope            CouponScope            @default(GLOBAL)
+  minOrderValue    Float?                 @default(0)
+  maxDiscount      Float?
+  usageLimit       Int?
+  perUserLimit     Int?                   @default(1)
+  usageCount       Int                    @default(0)
+  startDate        DateTime?
+  endDate          DateTime?
+  isActive         Boolean                @default(true)
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  targetCourses    CouponTargetCourse[]
+  targetProducts   CouponTargetProduct[]
+  targetCategories CouponTargetCategory[]
+  usages           CouponUsage[]
+
+  @@index([code])
+  @@index([scope])
+  @@index([isActive])
+  @@map("coupons")
+}
+
+model CouponTargetCourse {
+  id       String @id @default(cuid())
+  couponId String
+  coupon   Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, courseId])
+  @@map("coupon_target_courses")
+}
+
+model CouponTargetProduct {
+  id        String  @id @default(cuid())
+  couponId  String
+  coupon    Coupon  @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, productId])
+  @@map("coupon_target_products")
+}
+
+model CouponTargetCategory {
+  id         String   @id @default(cuid())
+  couponId   String
+  coupon     Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, categoryId])
+  @@map("coupon_target_categories")
+}
+
+model CouponUsage {
+  id         String   @id @default(cuid())
+  couponId   String
+  coupon     Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId     String?
+  guestEmail String?
+  usedAt     DateTime @default(now())
+
+  @@index([couponId])
+  @@index([userId])
+  @@index([guestEmail])
+  @@map("coupon_usages")
+}
+
+model SiteSettings {
+  id            String  @id @default("CURRENT_SITE_SETTINGS")
+  phone         String  @default("970599000000")
+  email         String  @default("info@azai.com")
+  address       String  @default("فلسطين - شركة AZAI للتجارة والتوريدات")
+  siteName      String  @default("شركة AZAI")
+  socialLinks   String  @db.Text // JSON string
+  visitorsCount Int     @default(0)
+  socialClicks  Int     @default(0)
+  logo          String? @db.Text
+  favicon       String? @db.Text
+
+  metaDescription String? @db.Text
+  metaKeywords    String? @db.Text
+
+  maintenanceMode       Boolean @default(false)
+  maintenanceMessage    String? @db.Text
+  allowNewRegistrations Boolean @default(true)
+  pauseOrders           Boolean @default(false)
+
+  googleAnalyticsId String?
+  facebookPixelId   String?
+
+  themePrimaryColor String @default("#f298b3")
+  defaultCurrency   String @default("ILS")
+  defaultCurrencySymbol String @default("₪")
+
+  globalShippingFee              Float   @default(0.0)
+  freeShippingThreshold          Float   @default(0.0)
+  isFreeShippingThresholdEnabled Boolean @default(false)
+  enableCod                      Boolean @default(true)
+  enablePaypal                   Boolean @default(true)
+
+  updatedAt DateTime @updatedAt
+
+  @@map("site_settings")
+}
+
+model AnalyticsEvent {
+  id         String   @id @default(cuid())
+  sessionId  String
+  path       String
+  referer    String?
+  deviceType String?
+  country    String?
+  createdAt  DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([createdAt])
+  @@index([path])
+  @@map("analytics_events")
+}
+
+model PaymentSettings {
+  id                    String   @id @default("CURRENT_PAYMENT_SETTINGS")
+  enableCod             Boolean  @default(true)
+  enablePaypal          Boolean  @default(true)
+  enableCybersource     Boolean  @default(false)
+  
+  paypalMode            String   @default("sandbox") // sandbox, live
+  paypalClientId        String?  @db.Text
+  paypalClientSecret    String?  @db.Text /// @encrypted
+  paypalWebhookId       String?  @db.Text
+
+  cybersourceMode       String   @default("test") // test, live
+  cybersourceMerchantId String?  @db.Text
+  cybersourceKeyId      String?  @db.Text
+  cybersourceSecretKey  String?  @db.Text /// @encrypted
+  cybersourceProfileId  String?  @db.Text
+
+  updatedAt             DateTime @updatedAt
+
+  @@map("payment_settings")
+}
+
+model InfrastructureSettings {
+  id String @id @default("CURRENT_INFRASTRUCTURE_SETTINGS")
+  smtpHost String?
+  smtpPort Int?
+  smtpUser String?
+  smtpPass String? /// @encrypted
+  emailFrom String?
+  storageProvider String @default("local")
+  s3Bucket String?
+  s3Region String?
+  s3AccessKey String?
+  s3SecretKey String? /// @encrypted
+  webhookUrl String?
+  webhookSecret String? /// @encrypted
+  updatedAt DateTime @updatedAt
+  @@map("infrastructure_settings")
+}
+
+model TaxSettings {
+  id              String   @id @default("CURRENT_TAX_SETTINGS")
+  taxEnabled      Boolean  @default(true)
+  taxName         String   @default("ضريبة القيمة المضافة (VAT)")
+  taxRate         Float    @default(15.0)
+  taxType         String   @default("PERCENTAGE") // PERCENTAGE | FLAT
+  taxInclusion    String   @default("EXCLUSIVE")  // EXCLUSIVE | INCLUSIVE
+  applyToShipping Boolean  @default(false)
+  taxNumber       String?  @default("310123456700003")
+  updatedAt       DateTime @updatedAt
+
+  @@map("tax_settings")
+}
+
+model LearningTrack {
+  id             String                @id @default(cuid())
+  title          String
+  slug           String                @unique
+  description    String?               @db.Text
+  estimatedHours Int                   @default(40)
+  level          String                @default("INTERMEDIATE") // BEGINNER, INTERMEDIATE, ADVANCED
+  isPublished    Boolean               @default(false)
+  courses        LearningTrackCourse[]
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  @@map("lms_learning_tracks")
+}
+
+model LearningTrackCourse {
+  id        String        @id @default(cuid())
+  trackId   String
+  track     LearningTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  sortOrder Int           @default(0)
+  createdAt DateTime      @default(now())
+
+  @@unique([trackId, courseId])
+  @@index([trackId])
+  @@index([courseId])
+  @@map("lms_learning_track_courses")
+}
+
+model CertificateTemplate {
+  id                    String              @id @default(cuid())
+  name                  String
+  description           String?             @db.Text
+  bgImageUrl            String?             @db.Text
+  accentColor           String              @default("#10b981")
+  secondaryColor        String              @default("#0f172a")
+  fontFamily            String              @default("Tajawal")
+  signatureName         String              @default("أ.د. عبدالله الشهري")
+  signatureTitle        String              @default("مدير اعتماد المنصة")
+  signatureImageUrl     String?             @db.Text
+  accreditationLogoUrl  String?             @db.Text
+  accreditationTitle    String?             @default("جامعة / هيئة تقويم التعليم والتدريب")
+  isDefault             Boolean             @default(false)
+  layoutConfigJson      String?             @db.Text
+  courses               Course[]            @relation("CourseCertificateTemplate")
+  issuedCertificates    IssuedCertificate[] @relation("TemplateIssuedCertificates")
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  @@map("lms_certificate_templates")
+}
+
+model IssuedCertificate {
+  id               String               @id @default(cuid())
+  serialNumber     String               @unique
+  verificationHash String               @unique
+  userId           String
+  user             User                 @relation("UserIssuedCertificates", fields: [userId], references: [id], onDelete: Cascade)
+  courseId         String
+  course           Course               @relation("CourseIssuedCertificates", fields: [courseId], references: [id], onDelete: Cascade)
+  templateId       String?
+  template         CertificateTemplate? @relation("TemplateIssuedCertificates", fields: [templateId], references: [id], onDelete: SetNull)
+  studentName      String
+  courseTitle      String
+  completionDate   DateTime             @default(now())
+  gradeOrScore     Float?
+  qrCodeDataUrl    String?              @db.Text
+  issuedBy         String               @default("SYSTEM_AUTO") // SYSTEM_AUTO, ADMIN_MANUAL
+  status           String               @default("VALID") // VALID, REVOKED
+  revokedAt        DateTime?
+  revokedReason    String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  @@index([userId])
+  @@index([courseId])
+  @@index([serialNumber])
+  @@index([verificationHash])
+  @@map("lms_issued_certificates")
+}
+
+model LessonProgress {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation("UserLessonProgress", fields: [userId], references: [id], onDelete: Cascade)
+  courseId        String
+  course          Course    @relation("CourseLessonProgress", fields: [courseId], references: [id], onDelete: Cascade)
+  lessonId        String
+  lesson          Lesson    @relation("LessonProgress", fields: [lessonId], references: [id], onDelete: Cascade)
+  isCompleted     Boolean   @default(false)
+  watchTimeSeconds Int      @default(0)
+  watchPercentage Float     @default(0)
+  completedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+  @@index([courseId])
+  @@map("lms_lesson_progress")
+}
+
+model QuizSubmission {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation("UserQuizSubmissions", fields: [userId], references: [id], onDelete: Cascade)
+  courseId     String
+  course       Course   @relation("CourseQuizSubmissions", fields: [courseId], references: [id], onDelete: Cascade)
+  quizId       String
+  scorePercent Float    @default(0)
+  isPassed     Boolean  @default(false)
+  answersJson  String?  @db.Text
+  submittedAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([courseId])
+  @@map("lms_quiz_submissions")
+}
+
+model CourseSurveyResponse {
+  id                  String   @id @default(cuid())
+  userId              String
+  user                User     @relation("UserSurveyResponses", fields: [userId], references: [id], onDelete: Cascade)
+  courseId            String
+  course              Course   @relation("CourseSurveyResponses", fields: [courseId], references: [id], onDelete: Cascade)
+  rating              Int      @default(5)
+  contentQualityRating Int     @default(5)
+  instructorRating    Int      @default(5)
+  feedback            String?  @db.Text
+  isApproved          Boolean  @default(true)
+  moderationStatus    String   @default("APPROVED") // APPROVED, PENDING_APPROVAL, REJECTED, FLAGGED_SPAM, ARCHIVED
+  isFeatured          Boolean  @default(false)
+  rejectionReason     String?  @db.Text
+  flagReason          String?  @db.Text
+  adminNotes          String?  @db.Text
+  officialResponse    String?  @db.Text
+  officialRespondedAt DateTime?
+  officialResponderName String?
+  officialResponderRole String?
+  submittedAt         DateTime @default(now())
+  updatedAt           DateTime @default(now()) @updatedAt
+
+  @@unique([userId, courseId])
+  @@index([userId])
+  @@index([courseId])
+  @@index([moderationStatus])
+  @@index([isFeatured])
+  @@map("lms_course_surveys")
+}
+
+model CourseReviewSettings {
+  id                       String   @id @default("GLOBAL_REVIEW_SETTINGS")
+  autoApproveReviews       Boolean  @default(true)
+  minProgressPercentage    Int      @default(80)
+  profanityKeywords        String?  @db.Text
+  allowStudentEdits        Boolean  @default(true)
+  requireWrittenFeedback   Boolean  @default(false)
+  updatedAt                DateTime @updatedAt
+
+  @@map("lms_course_review_settings")
+}
+
+model CourseCompletionRecord {
+  id                      String   @id @default(cuid())
+  userId                  String
+  user                    User     @relation("UserCourseCompletions", fields: [userId], references: [id], onDelete: Cascade)
+  courseId                String
+  course                  Course   @relation("CourseCompletions", fields: [courseId], references: [id], onDelete: Cascade)
+  isCompleted             Boolean  @default(true)
+  verifiedScore           Float?
+  completedLessonsCount   Int      @default(0)
+  totalLessonsCount       Int      @default(0)
+  verificationDetailsJson String?  @db.Text
+  completedAt             DateTime @default(now())
+
+  @@unique([userId, courseId])
+  @@index([userId])
+  @@index([courseId])
+  @@map("lms_course_completions")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  desc      String   @db.Text
+  type      String   @default("INFO") // ORDER, MESSAGE, SYSTEM, USER, AUDIT
+  link      String?
+  isRead    Boolean  @default(false)
+  metadata  String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model ManagedClient {
+  id              String            @id @default(cuid())
+  name            String
+  phone           String
+  service         String
+  paidAmount      Decimal           @default(0.00) @db.Decimal(12, 2)
+  remainingAmount Decimal           @default(0.00) @db.Decimal(12, 2)
+  packageBudget   Decimal           @default(0.00) @map("package_budget") @db.Decimal(12, 2)
+  adsBudget       Decimal           @default(0.00) @map("ads_budget") @db.Decimal(12, 2)
+  startDate       DateTime
+  endDate         DateTime
+  employee        String
+  designer        String?           @db.VarChar(191)
+  designerId      String?           @map("designer_id") @db.VarChar(191)
+  designerUser    User?             @relation("AssignedDesigner", fields: [designerId], references: [id], onDelete: SetNull)
+  videoEditor     String?           @map("video_editor") @db.VarChar(191)
+  videoEditorId   String?           @map("video_editor_id") @db.VarChar(191)
+  videoEditorUser User?             @relation("AssignedVideoEditor", fields: [videoEditorId], references: [id], onDelete: SetNull)
+  contentWriter   String?           @map("content_writer") @db.VarChar(191)
+  contentWriterId String?           @map("content_writer_id") @db.VarChar(191)
+  contentWriterUser User?           @relation("AssignedContentWriter", fields: [contentWriterId], references: [id], onDelete: SetNull)
+  adsSpecialist   String?           @map("ads_specialist") @db.VarChar(191)
+  adsSpecialistId String?           @map("ads_specialist_id") @db.VarChar(191)
+  adsSpecialistUser User?           @relation("AssignedAdsSpecialist", fields: [adsSpecialistId], references: [id], onDelete: SetNull)
+  clientUserId    String?           @map("client_user_id") @db.VarChar(191)
+  clientUser      User?             @relation("AssignedClientUser", fields: [clientUserId], references: [id], onDelete: SetNull)
+  clientEmail     String?           @map("client_email") @db.VarChar(191)
+  status          String            @default("جاري")
+  notes           String?           @db.Text
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  contents        CustomerContent[]
+  adCampaigns     AdCampaign[]
+
+  @@index([name])
+  @@index([phone])
+  @@index([status])
+  @@index([employee])
+  @@index([designer])
+  @@index([designerId])
+  @@index([videoEditor])
+  @@index([videoEditorId])
+  @@index([contentWriter])
+  @@index([contentWriterId])
+  @@index([adsSpecialist])
+  @@index([adsSpecialistId])
+  @@index([clientUserId])
+  @@index([clientEmail])
+  @@map("managed_clients")
+}
+
+model AdCampaign {
+  id           String        @id @default(cuid())
+  clientId     String        @map("client_id")
+  client       ManagedClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  serialNumber Int           @default(1) @map("serial_number")
+  title        String        @db.VarChar(255)
+  platform     String?       @db.VarChar(100)
+  budgetSpent  Decimal       @default(0.00) @map("budget_spent") @db.Decimal(12, 2)
+  startDate    DateTime      @map("start_date")
+  endDate      DateTime      @map("end_date")
+  status       String        @default("نشط") @db.VarChar(50)
+  notes        String?       @db.Text
+  createdBy    String?       @map("created_by") @db.VarChar(191)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  @@index([clientId])
+  @@index([startDate])
+  @@index([endDate])
+  @@index([status])
+  @@map("client_ad_campaigns")
+}
+
+model CustomerContent {
+  id            String        @id @default(cuid())
+  clientId      String
+  client        ManagedClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  serialNumber  Int           @default(1)
+  contentType   String        // DESIGN | REEL
+  title         String        @db.VarChar(255)
+  description   String?       @db.LongText
+  mediaUrl      String?       @db.VarChar(500)
+  thumbnailUrl  String?       @db.VarChar(500)
+  attachments   String?       @db.LongText
+  status        String        @default("قيد التنفيذ")
+  platform      String?       @db.VarChar(100)
+  dimensions    String?       @db.VarChar(50)
+  scheduledDate DateTime?
+  creatorName   String?       @db.VarChar(191)
+  notes         String?       @db.LongText
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([clientId])
+  @@index([contentType])
+  @@index([status])
+  @@index([createdAt])
+  @@map("customer_contents")
+}
+
+model Employee {
+  id              String                @id @default(cuid())
+  fullName        String                @map("full_name") @db.VarChar(191)
+  nationalId      String                @unique @map("national_id") @db.VarChar(50)
+  phone           String                @db.VarChar(50)
+  contractDate    DateTime              @map("contract_date")
+  jobTitle        String                @map("job_title") @db.VarChar(100)
+  department      String?               @default("عام") @db.VarChar(100)
+  monthlySalary   Decimal               @default(0.00) @map("monthly_salary") @db.Decimal(12, 2)
+  status          String                @default("ACTIVE") @db.VarChar(30) // ACTIVE, ON_LEAVE, SUSPENDED, TERMINATED
+  email           String?               @db.VarChar(150)
+  address         String?               @db.VarChar(255)
+  bankName        String?               @map("bank_name") @db.VarChar(100)
+  bankAccountNumber String?             @map("bank_account_number") @db.VarChar(100)
+  iban            String?               @db.VarChar(100)
+  notes           String?               @db.Text
+  createdAt       DateTime              @default(now()) @map("created_at")
+  updatedAt       DateTime              @updatedAt @map("updated_at")
+
+  payments        EmployeePayment[]
+  attendances     EmployeeAttendance[]
+  achievements    EmployeeAchievement[]
+
+  @@index([fullName])
+  @@index([nationalId])
+  @@index([phone])
+  @@index([status])
+  @@index([jobTitle])
+  @@map("employees")
+}
+
+model EmployeePayment {
+  id              String        @id @default(cuid())
+  employeeId      String        @map("employee_id")
+  employee        Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  month           Int           // 1 to 12
+  year            Int           // e.g. 2026
+  monthName       String        @map("month_name") @db.VarChar(100) // "راتب شهر مايو 2026"
+  baseSalary      Decimal       @default(0.00) @map("base_salary") @db.Decimal(12, 2)
+  amountPaid      Decimal       @default(0.00) @map("amount_paid") @db.Decimal(12, 2)
+  bonusAmount     Decimal       @default(0.00) @map("bonus_amount") @db.Decimal(12, 2)
+  deductionAmount Decimal       @default(0.00) @map("deduction_amount") @db.Decimal(12, 2)
+  remainingAmount Decimal       @default(0.00) @map("remaining_amount") @db.Decimal(12, 2)
+  paymentDate     DateTime      @map("payment_date")
+  paymentMethod   String        @default("CASH") @map("payment_method") @db.VarChar(50) // CASH, BANK_TRANSFER, CHEQUE
+  referenceNumber String?       @map("reference_number") @db.VarChar(100)
+  status          String        @default("PAID") @db.VarChar(30) // PAID, PARTIAL, PENDING
+  notes           String?       @db.Text
+  recordedBy      String?       @map("recorded_by") @db.VarChar(100)
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  @@index([employeeId])
+  @@index([year, month])
+  @@index([paymentDate])
+  @@map("employee_payments")
+}
+
+model EmployeeAttendance {
+  id              String        @id @default(cuid())
+  employeeId      String        @map("employee_id")
+  employee        Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date            DateTime
+  dateString      String        @map("date_string") @db.VarChar(20) // "YYYY-MM-DD"
+  status          String        @default("PRESENT") @db.VarChar(30) // PRESENT (أخضر), ABSENT (أحمر), LATE (متأخر), EXCUSED (إجازة/عذر)
+  checkInTime     String?       @map("check_in_time") @db.VarChar(10) // "08:30"
+  checkOutTime    String?       @map("check_out_time") @db.VarChar(10) // "17:00"
+  notes           String?       @db.Text
+  recordedBy      String?       @map("recorded_by") @db.VarChar(100)
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  @@unique([employeeId, dateString])
+  @@index([employeeId])
+  @@index([dateString])
+  @@index([status])
+  @@map("employee_attendances")
+}
+
+model EmployeeAchievement {
+  id              String        @id @default(cuid())
+  employeeId      String        @map("employee_id")
+  employee        Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date            DateTime
+  dateString      String        @map("date_string") @db.VarChar(20) // "YYYY-MM-DD"
+  title           String        @db.VarChar(255)
+  description     String        @db.LongText
+  efficiency      String        @default("EXCELLENT") @db.VarChar(50) // EXCELLENT (ممتاز), VERY_GOOD (جيد جداً), GOOD (جيد), ACCEPTABLE (مقبول), NEEDS_IMPROVEMENT (يحتاج متابعة)
+  rating          Int           @default(5) // 1 to 5
+  status          String        @default("COMPLETED") @db.VarChar(50) // COMPLETED, IN_PROGRESS, REVIEWED
+  managerNotes    String?       @map("manager_notes") @db.Text
+  loggedBy        String?       @map("logged_by") @db.VarChar(100)
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  @@index([employeeId])
+  @@index([dateString])
+  @@index([efficiency])
+  @@map("employee_achievements")
+}
+
+model StaffDailyReport {
+  id              String   @id @default(cuid())
+  userId          String   @map("user_id")
+  userName        String   @map("user_name") @db.VarChar(191)
+  userRole        String   @map("user_role") @db.VarChar(50) // DESIGNER, VIDEO_EDITOR, CONTENT_WRITER, ADS_SPECIALIST
+  userEmail       String?  @map("user_email") @db.VarChar(191)
+  reportDate      DateTime @default(now()) @map("report_date")
+  dateString      String   @map("date_string") @db.VarChar(20) // "YYYY-MM-DD"
+  dayName         String   @map("day_name") @db.VarChar(50) // e.g. "الخميس"
+  tasksSummary    String   @map("tasks_summary") @db.LongText // ملخص ما تم إنجازه
+  completedCount  Int      @default(0) @map("completed_count") // عدد المهام المنجزة
+  inProgressCount Int      @default(0) @map("in_progress_count") // عدد المهام الجارية
+  challenges      String?  @db.Text // التحديات أو المعوقات
+  hoursWorked     Float?   @default(8) @map("hours_worked")
+  status          String   @default("SUBMITTED") @db.VarChar(50) // SUBMITTED, REVIEWED, APPROVED
+  managerFeedback String?  @map("manager_feedback") @db.Text
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([userRole])
+  @@index([dateString])
+  @@index([reportDate])
+  @@map("staff_daily_reports")
+}
+
