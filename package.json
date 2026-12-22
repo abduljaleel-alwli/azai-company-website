@@ -63,7 +63,7 @@
     "tus-js-client": "^4.3.1",
     "ua-parser-js": "^2.0.10",
     "validator": "^13.15.35",
-    "vite": "^6.2.3",
+    "vite": "^6.4.6",
     "zod": "^4.4.3"
   },
   "devDependencies": {
@@ -84,6 +84,6 @@
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
-    "vite": "^6.2.3"
+    "vite": "^6.4.6"
   }
 }
